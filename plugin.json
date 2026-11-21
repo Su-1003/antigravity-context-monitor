@@ -1,0 +1,5 @@
+{
+  "name": "context-monitor",
+  "displayName": "Context Monitor",
+  "description": "右侧辅助栏实时上下文窗口 (Context Window) 用量圆环与每步 Token 账单监控面板。"
+}

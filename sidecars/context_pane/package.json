@@ -1,0 +1,6 @@
+{
+  "name": "context_pane",
+  "version": "1.0.0",
+  "type": "module",
+  "description": "Realtime Context Window usage monitor sidecar"
+}

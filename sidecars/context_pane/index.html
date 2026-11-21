@@ -1,0 +1,642 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Context Window Monitor</title>
+  <script src="/preload.js"></script>
+  <style>
+    :root {
+      --bg: var(--background, #f7f8fa);
+      --fg: var(--foreground, #1f2328);
+      --card-bg: #ffffff;
+      --card-border: rgba(128, 136, 150, 0.22);
+      --muted: #656d76;
+      --blue: #3b82f6;
+      --amber: #f59e0b;
+      --green: #10b981;
+      --purple: #8b5cf6;
+      --red: #ef4444;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --card-bg: rgba(255, 255, 255, 0.04);
+        --card-border: rgba(255, 255, 255, 0.12);
+        --muted: #9ca3af;
+      }
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 12px;
+      font-family: -apple-system, BlinkMacSystemFont, "Microsoft YaHei", "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--fg);
+      font-size: 13px;
+      line-height: 1.45;
+      user-select: none;
+    }
+    .container {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      max-width: 520px;
+      margin: 0 auto;
+    }
+    /* Top Dark Hero Card */
+    .hero-card {
+      background: #181a1f;
+      color: #f3f4f6;
+      border-radius: 14px;
+      padding: 14px 16px;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.16);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+    .hero-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
+      gap: 8px;
+    }
+    .hero-title {
+      font-size: 13px;
+      font-weight: 600;
+      color: #9ca3af;
+      letter-spacing: 0.2px;
+    }
+    .live-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      background: rgba(16, 185, 129, 0.16);
+      color: #4ec97e;
+      font-size: 11px;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 999px;
+    }
+    .live-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: #4ec97e;
+      animation: pulse 1.8s infinite;
+    }
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.35; }
+    }
+    .hero-body {
+      display: flex;
+      align-items: center;
+      gap: 18px;
+    }
+    .ring-wrap {
+      position: relative;
+      width: 108px;
+      height: 108px;
+      flex-shrink: 0;
+    }
+    .ring-wrap svg {
+      width: 108px;
+      height: 108px;
+      transform: rotate(-90deg);
+    }
+    .ring-track {
+      fill: none;
+      stroke: #323742;
+      stroke-width: 10;
+    }
+    .ring-fill {
+      fill: none;
+      stroke: var(--blue);
+      stroke-width: 10;
+      stroke-linecap: round;
+      transition: stroke-dashoffset 0.45s cubic-bezier(0.22, 1, 0.36, 1), stroke 0.3s ease;
+    }
+    .ring-center {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+    }
+    .ring-pct {
+      font-size: 21px;
+      font-weight: 700;
+      color: #ffffff;
+      line-height: 1.1;
+    }
+    .ring-sub {
+      font-size: 11px;
+      color: #9ca3af;
+      margin-top: 2px;
+    }
+    .hero-stats {
+      flex: 1;
+      min-width: 0;
+    }
+    .hero-main-pct {
+      font-size: 20px;
+      font-weight: 700;
+      color: #ffffff;
+      margin-bottom: 3px;
+    }
+    .hero-tokens-line {
+      font-size: 14px;
+      font-weight: 600;
+      color: #e5e7eb;
+      margin-bottom: 6px;
+    }
+    .hero-meta {
+      font-size: 12px;
+      color: #9ca3af;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .hero-model {
+      color: #82afff;
+      font-weight: 500;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .hero-extra {
+      color: #a7f3d0;
+      font-size: 11.5px;
+      display: none;
+    }
+    .hero-footer {
+      margin-top: 12px;
+      padding-top: 10px;
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .limit-group {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .limit-label {
+      font-size: 11px;
+      color: #9ca3af;
+      margin-right: 2px;
+    }
+    .limit-btn {
+      background: #262932;
+      color: #9ca3af;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 6px;
+      padding: 2px 7px;
+      font-size: 11px;
+      cursor: pointer;
+      font-weight: 600;
+    }
+    .limit-btn.active {
+      background: #3b82f6;
+      color: #ffffff;
+      border-color: #3b82f6;
+    }
+    .conv-select {
+      background: #262932;
+      color: #d1d5db;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 6px;
+      padding: 2px 6px;
+      font-size: 11px;
+      max-width: 175px;
+      outline: none;
+    }
+    /* Standard Cards */
+    .card {
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 12px;
+      padding: 12px 14px;
+    }
+    .card-title {
+      font-size: 13px;
+      font-weight: 600;
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .card-title-sub {
+      font-size: 11px;
+      font-weight: 400;
+      color: var(--muted);
+    }
+    .stacked-bar {
+      height: 12px;
+      border-radius: 6px;
+      background: rgba(128, 136, 150, 0.16);
+      overflow: hidden;
+      display: flex;
+      margin-bottom: 10px;
+    }
+    .bar-seg-cache {
+      background: var(--blue);
+      height: 100%;
+      transition: width 0.35s ease;
+    }
+    .bar-seg-input {
+      background: var(--amber);
+      height: 100%;
+      transition: width 0.35s ease;
+    }
+    .breakdown-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .breakdown-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12.5px;
+    }
+    .dot-label {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+    .tag-pill {
+      font-size: 10.5px;
+      padding: 1px 5px;
+      border-radius: 4px;
+      background: rgba(245, 158, 11, 0.15);
+      color: var(--amber);
+      font-weight: 600;
+    }
+    .tag-compact {
+      font-size: 10.5px;
+      padding: 1px 5px;
+      border-radius: 4px;
+      background: rgba(16, 185, 129, 0.15);
+      color: var(--green);
+      font-weight: 600;
+    }
+    .val-strong {
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+    }
+    /* Step History */
+    .steps-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      max-height: 290px;
+      overflow-y: auto;
+      padding-right: 2px;
+    }
+    .step-row {
+      display: grid;
+      grid-template-columns: 52px 1fr 58px 64px 48px;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      padding: 4px 6px;
+      border-radius: 6px;
+    }
+    .step-row:hover {
+      background: rgba(128, 136, 150, 0.08);
+    }
+    .step-idx {
+      font-weight: 600;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+    }
+    .step-label {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .step-delta {
+      text-align: right;
+      font-size: 11px;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+    }
+    .step-mini-track {
+      height: 7px;
+      background: rgba(128, 136, 150, 0.16);
+      border-radius: 4px;
+      overflow: hidden;
+    }
+    .step-mini-fill {
+      height: 100%;
+      background: var(--blue);
+      border-radius: 4px;
+    }
+    .step-val {
+      text-align: right;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+    }
+    /* Alert Banner */
+    .warn-banner {
+      display: none;
+      background: rgba(245, 158, 11, 0.14);
+      border: 1px solid rgba(245, 158, 11, 0.45);
+      color: #b45309;
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 12px;
+    }
+    @media (prefers-color-scheme: dark) {
+      .warn-banner { color: #fbbf24; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- Card 1: Dark Tooltip-Style Ring Gauge -->
+    <div class="hero-card">
+      <div class="hero-header">
+        <span class="hero-title">背景信息窗口 (Context Window)</span>
+        <span class="live-badge"><span class="live-dot"></span><span id="statusText">实时监听</span></span>
+      </div>
+      <div class="hero-body">
+        <div class="ring-wrap">
+          <svg viewBox="0 0 108 108">
+            <circle class="ring-track" cx="54" cy="54" r="44"></circle>
+            <circle id="ringFill" class="ring-fill" cx="54" cy="54" r="44"
+              stroke-dasharray="276.46" stroke-dashoffset="276.46"></circle>
+          </svg>
+          <div class="ring-center">
+            <div id="ringPct" class="ring-pct">0%</div>
+            <div class="ring-sub">已用</div>
+          </div>
+        </div>
+        <div class="hero-stats">
+          <div id="mainPctLine" class="hero-main-pct">0.0% 已用</div>
+          <div id="tokensLine" class="hero-tokens-line">已用 0k 标记，共 1M</div>
+          <div class="hero-meta">
+            <div id="remainLine">剩余可用：1M tokens</div>
+            <div id="peakLine" class="hero-extra"></div>
+            <div id="subagentLine" class="hero-extra"></div>
+            <div id="modelLine" class="hero-model">当前模型：读取中...</div>
+          </div>
+        </div>
+      </div>
+      <div class="hero-footer">
+        <div class="limit-group">
+          <span class="limit-label">窗口上限:</span>
+          <button id="autoLimitBtn" class="limit-btn active" data-limit="auto">自动</button>
+          <button class="limit-btn" data-limit="200000">200k</button>
+          <button class="limit-btn" data-limit="1000000">1M</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Warning Banner when >= 75% -->
+    <div id="warnBanner" class="warn-banner">
+      <strong>[!] 上下文占用已较高</strong><br />
+      建议在左侧聊天框发送 <code>/compact</code> 压缩历史上下文以释放空间。
+    </div>
+
+    <!-- Card 2: Token Breakdown -->
+    <div class="card">
+      <div class="card-title">
+        <span>当前会话真实账单拆分</span>
+        <span id="stepBadge" class="card-title-sub">Step #0</span>
+      </div>
+      <div class="stacked-bar">
+        <div id="barCache" class="bar-seg-cache" style="width: 0%"></div>
+        <div id="barInput" class="bar-seg-input" style="width: 0%"></div>
+      </div>
+      <div class="breakdown-list">
+        <div class="breakdown-row">
+          <span class="dot-label"><span class="dot" style="background:var(--blue)"></span>缓存命中输入 (cache_read)</span>
+          <span id="valCache" class="val-strong" style="color:var(--blue)">0 (0%)</span>
+        </div>
+        <div class="breakdown-row">
+          <span class="dot-label">
+            <span class="dot" style="background:var(--amber)"></span>
+            <span>未命中缓存输入 (input_tokens)</span>
+            <span id="cacheMissBadge" class="tag-pill" style="display:none">缓存已刷新</span>
+          </span>
+          <span id="valInput" class="val-strong" style="color:var(--amber)">0 (0%)</span>
+        </div>
+        <div class="breakdown-row">
+          <span class="dot-label"><span class="dot" style="background:var(--purple)"></span>本步净增上下文 (Δ Context)</span>
+          <span id="valDelta" class="val-strong" style="color:var(--purple)">+0</span>
+        </div>
+        <div class="breakdown-row">
+          <span class="dot-label"><span class="dot" style="background:var(--green)"></span>本轮输出 / 累计总输出</span>
+          <span id="valOutput" class="val-strong" style="color:var(--green)">0 / 0</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Card 3: Per-Step Trajectory -->
+    <div class="card">
+      <div class="card-title">
+        <span>各步上下文增长轨迹 (transcript.jsonl)</span>
+        <span id="stepCountSub" class="card-title-sub">共 0 步</span>
+      </div>
+      <div id="stepsList" class="steps-list"></div>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      const CIRCUMFERENCE = 2 * Math.PI * 44; // 276.46
+      const savedMode = localStorage.getItem('agy_ctx_limit_mode');
+      let limitMode = (savedMode === '200000' || savedMode === '1000000' || savedMode === 'auto') ? savedMode : 'auto';
+      let currentDetectedModel = '';
+      let lastEtag = '';
+
+      const $ = (id) => document.getElementById(id);
+
+      function inferModelLimit(modelName) {
+        const m = String(modelName || '').toLowerCase();
+        if (m.includes('claude') || m.includes('sonnet') || m.includes('opus') || m.includes('haiku')) {
+          return 200000;
+        }
+        return 1000000;
+      }
+
+      function getEffectiveLimit(modelName) {
+        if (limitMode === 'auto') {
+          return inferModelLimit(modelName);
+        }
+        return Number(limitMode) || 1000000;
+      }
+
+      function fmtK(n) {
+        const num = Number(n) || 0;
+        const abs = Math.abs(num);
+        const sign = num < 0 ? '-' : '';
+        if (abs >= 1000000) return sign + (abs / 1000000).toFixed(abs % 1000000 === 0 ? 0 : 2) + 'M';
+        if (abs >= 1000) return sign + (abs / 1000).toFixed(abs >= 100000 ? 0 : 1) + 'k';
+        return String(num);
+      }
+
+      function updateLimitButtons() {
+        const autoLim = inferModelLimit(currentDetectedModel);
+        $('autoLimitBtn').textContent = `自动 (${fmtK(autoLim)})`;
+        document.querySelectorAll('.limit-btn').forEach((btn) => {
+          btn.classList.toggle('active', btn.dataset.limit === limitMode);
+        });
+      }
+
+      document.querySelectorAll('.limit-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          limitMode = btn.dataset.limit || 'auto';
+          localStorage.setItem('agy_ctx_limit_mode', limitMode);
+          updateLimitButtons();
+          lastEtag = '';
+          poll();
+        });
+      });
+      updateLimitButtons();
+
+      function render(data) {
+        if (!data || !data.found) {
+          $('statusText').textContent = '等待会话';
+          return;
+        }
+        $('statusText').textContent = '实时监听 · ' + (data.shortId || '');
+
+        const lat = data.latest || {};
+        currentDetectedModel = lat.model || '';
+        const maxLimit = getEffectiveLimit(currentDetectedModel);
+        updateLimitButtons();
+
+        const used = Number(lat.totalContextTokens) || 0;
+        const inTok = Number(lat.inputTokens) || 0;
+        const cacheTok = Number(lat.cacheReadTokens) || 0;
+        const outTok = Number(lat.outputTokens) || 0;
+        const deltaTok = Number(lat.deltaContextTokens) || 0;
+        const cumOut = Number(data.cumulativeOutputTokens) || 0;
+        const peak = Number(data.peakContextTokens) || used;
+        const compCount = Number(data.compactionCount) || 0;
+
+        const ratio = Math.min(1, used / maxLimit);
+        const pctNum = (used / maxLimit) * 100;
+        const pctRound = pctNum >= 10 ? Math.round(pctNum) : pctNum.toFixed(1);
+
+        // Ring gauge
+        const offset = CIRCUMFERENCE * (1 - ratio);
+        const ringEl = $('ringFill');
+        ringEl.style.strokeDashoffset = String(offset);
+        let ringColor = '#3b82f6';
+        if (pctNum >= 80) ringColor = '#f59e0b';
+        if (pctNum >= 92) ringColor = '#ef4444';
+        ringEl.style.stroke = ringColor;
+
+        $('ringPct').textContent = `${pctRound}%`;
+        $('mainPctLine').textContent = `${pctNum.toFixed(1)}% 已用`;
+        $('tokensLine').textContent = `已用 ${fmtK(used)} 标记，共 ${fmtK(maxLimit)}`;
+        const remain = Math.max(0, maxLimit - used);
+        $('remainLine').textContent = `剩余可用：${fmtK(remain)} tokens (${used.toLocaleString()} 已用)`;
+
+        // Peak / Compaction line
+        const peakEl = $('peakLine');
+        if (compCount > 0 || peak > used * 1.05) {
+          peakEl.style.display = 'block';
+          peakEl.textContent = `历史峰值：${fmtK(peak)} tokens${compCount > 0 ? `（已触发压缩 ${compCount} 次）` : ''}`;
+        } else {
+          peakEl.style.display = 'none';
+        }
+
+        // Subagents line
+        const subs = Array.isArray(data.subagents) ? data.subagents : [];
+        const subEl = $('subagentLine');
+        if (subs.length > 0) {
+          const subTotal = subs.reduce((acc, s) => acc + (Number(s.totalContextTokens) || 0), 0);
+          subEl.style.display = 'block';
+          subEl.textContent = `关联子代理：${subs.length} 个（子代理上下文共 ${fmtK(subTotal)}）`;
+        } else {
+          subEl.style.display = 'none';
+        }
+
+        $('modelLine').textContent = `当前模型：${lat.model || '默认模型 (Gemini 1M)'}`;
+        $('warnBanner').style.display = pctNum >= 75 ? 'block' : 'none';
+
+        // Breakdown card
+        $('stepBadge').textContent = `Step #${lat.stepIndex ?? 0} (共 ${data.totalStepCount || 0} 条记录)`;
+        const cachePct = used > 0 ? ((cacheTok / used) * 100).toFixed(1) : '0.0';
+        const inPct = used > 0 ? ((inTok / used) * 100).toFixed(1) : '0.0';
+
+        $('barCache').style.width = `${Math.min(100, (cacheTok / maxLimit) * 100)}%`;
+        $('barInput').style.width = `${Math.min(100, (inTok / maxLimit) * 100)}%`;
+
+        $('valCache').textContent = `${fmtK(cacheTok)} (${cachePct}%)`;
+        $('valInput').textContent = `${fmtK(inTok)} (${inPct}%)`;
+        $('cacheMissBadge').style.display = lat.cacheExpired ? 'inline-block' : 'none';
+
+        const deltaEl = $('valDelta');
+        if (lat.isCompaction) {
+          deltaEl.innerHTML = `<span class="tag-compact">已压缩</span> ${fmtK(deltaTok)} tokens`;
+        } else {
+          const sign = deltaTok >= 0 ? '+' : '';
+          deltaEl.textContent = `${sign}${deltaTok.toLocaleString()} tokens (${sign}${fmtK(deltaTok)})`;
+        }
+
+        $('valOutput').textContent = `${fmtK(outTok)} / 累计 ${fmtK(cumOut)}`;
+
+        // Step history list
+        const hist = Array.isArray(data.history) ? data.history : [];
+        $('stepCountSub').textContent = `最近 ${hist.length} 次模型调用`;
+        $('stepsList').innerHTML = hist.slice().reverse().map((h) => {
+          const r = Math.min(1, (h.totalContextTokens || 0) / maxLimit);
+          const col = h.isCompaction ? 'var(--green)' : (r >= 0.8 ? 'var(--amber)' : 'var(--blue)');
+          const d = Number(h.deltaContextTokens) || 0;
+          const deltaBadge = h.isCompaction
+            ? `<span class="tag-compact">压缩 ${fmtK(d)}</span>`
+            : `<span class="step-delta">${d >= 0 ? '+' : ''}${fmtK(d)}</span>`;
+          return `
+            <div class="step-row" title="未命中缓存输入: ${h.inputTokens} | 缓存命中: ${h.cacheReadTokens} | 本步净增: ${d >= 0 ? '+' + d : d} | 输出: ${h.outputTokens}">
+              <span class="step-idx">Step #${h.stepIndex}</span>
+              <span class="step-label">${h.label}</span>
+              ${deltaBadge}
+              <div class="step-mini-track">
+                <div class="step-mini-fill" style="width:${(r * 100).toFixed(1)}%;background:${col}"></div>
+              </div>
+              <span class="step-val">${fmtK(h.totalContextTokens)}</span>
+            </div>
+          `;
+        }).join('');
+      }
+
+      async function poll() {
+        try {
+          const hostConv = window.sidecar?.conversationId || new URLSearchParams(location.search).get('conversationId') || '';
+          const f = window.sidecar?.fetch ? window.sidecar.fetch.bind(window.sidecar) : fetch;
+          const url = `/api/context?conversationId=${encodeURIComponent(hostConv)}`;
+          const res = await f(url, { method: 'GET' });
+          if (!res.ok) return;
+          const data = await res.json();
+          const renderKey = `${data.etag}|${limitMode}`;
+          if (renderKey !== lastEtag) {
+            lastEtag = renderKey;
+            render(data);
+          }
+        } catch (err) {
+          $('statusText').textContent = '重连中...';
+        }
+      }
+
+      poll();
+      setInterval(poll, 1500);
+    })();
+  </script>
+</body>
+</html>
