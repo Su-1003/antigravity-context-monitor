@@ -1,0 +1,100 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512" fill="none">
+  <defs>
+    <!-- 深空底座渐变（呼应插件 hero-card #181A1F） -->
+    <linearGradient id="bgGrad" x1="24" y1="24" x2="488" y2="488" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#202432"/>
+      <stop offset="55%" stop-color="#151822"/>
+      <stop offset="100%" stop-color="#0D1017"/>
+    </linearGradient>
+
+    <!-- 外框双色渐变：Antigravity 电光蓝 -> 翡翠实时绿 -->
+    <linearGradient id="borderGrad" x1="24" y1="24" x2="488" y2="488" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#60A5FA" stop-opacity="0.88"/>
+      <stop offset="50%" stop-color="#475569" stop-opacity="0.32"/>
+      <stop offset="100%" stop-color="#34D399" stop-opacity="0.88"/>
+    </linearGradient>
+
+    <!-- 背景环境光晕 -->
+    <radialGradient id="glowBlue" cx="0.28" cy="0.26" r="0.62">
+      <stop offset="0%" stop-color="#3B82F6" stop-opacity="0.28"/>
+      <stop offset="100%" stop-color="#3B82F6" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="glowGreen" cx="0.76" cy="0.76" r="0.58">
+      <stop offset="0%" stop-color="#10B981" stop-opacity="0.24"/>
+      <stop offset="100%" stop-color="#10B981" stop-opacity="0"/>
+    </radialGradient>
+
+    <!-- 右侧辅助栏（Auxiliary Pane）玻璃面板 -->
+    <linearGradient id="paneFill" x1="146" y1="74" x2="440" y2="438" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#262C3E" stop-opacity="0.94"/>
+      <stop offset="100%" stop-color="#131722" stop-opacity="0.97"/>
+    </linearGradient>
+    <linearGradient id="paneStroke" x1="146" y1="74" x2="440" y2="438" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#60A5FA" stop-opacity="0.75"/>
+      <stop offset="50%" stop-color="#94A3B8" stop-opacity="0.24"/>
+      <stop offset="100%" stop-color="#34D399" stop-opacity="0.75"/>
+    </linearGradient>
+
+    <!-- 圆环主弧渐变：#3B82F6 -> #38BDF8 -> #10B981 -->
+    <linearGradient id="ringGrad" x1="190" y1="140" x2="396" y2="372" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#60A5FA"/>
+      <stop offset="55%" stop-color="#38BDF8"/>
+      <stop offset="100%" stop-color="#10B981"/>
+    </linearGradient>
+
+    <!-- 峰值警示段（#F59E0B） -->
+    <linearGradient id="amberArc" x1="360" y1="220" x2="395" y2="300" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FBBF24"/>
+      <stop offset="100%" stop-color="#F59E0B"/>
+    </linearGradient>
+
+    <clipPath id="squircleClip">
+      <rect x="24" y="24" width="464" height="464" rx="108"/>
+    </clipPath>
+  </defs>
+
+  <!-- 图标圆角底板 -->
+  <g clip-path="url(#squircleClip)">
+    <rect x="24" y="24" width="464" height="464" rx="108" fill="url(#bgGrad)"/>
+    <rect x="24" y="24" width="464" height="464" fill="url(#glowBlue)"/>
+    <rect x="24" y="24" width="464" height="464" fill="url(#glowGreen)"/>
+
+    <!-- 左侧主工作区暗纹提示（衬托右侧 Auxiliary Pane 停靠位） -->
+    <g opacity="0.22" stroke="#64748B" stroke-width="6" stroke-linecap="round">
+      <line x1="72" y1="138" x2="120" y2="138"/>
+      <line x1="72" y1="168" x2="110" y2="168"/>
+      <line x1="72" y1="198" x2="124" y2="198"/>
+      <line x1="72" y1="242" x2="114" y2="242"/>
+      <line x1="72" y1="272" x2="104" y2="272"/>
+    </g>
+
+    <rect x="25.5" y="25.5" width="461" height="461" rx="106.5" stroke="#FFFFFF" stroke-opacity="0.08" stroke-width="1"/>
+  </g>
+
+  <rect x="24" y="24" width="464" height="464" rx="108" stroke="url(#borderGrad)" stroke-width="3"/>
+
+  <!-- 右侧辅助栏 Sidecar 容器 -->
+  <rect x="148" y="80" width="292" height="364" rx="40" fill="#07090F" fill-opacity="0.55"/>
+  <rect x="148" y="74" width="292" height="364" rx="40" fill="url(#paneFill)" stroke="url(#paneStroke)" stroke-width="3"/>
+
+  <!-- 顶栏状态点（呼应 .live-badge #4EC97E） -->
+  <rect x="180" y="102" width="76" height="8" rx="4" fill="#64748B" fill-opacity="0.45"/>
+  <circle cx="394" cy="106" r="14" fill="#10B981" fill-opacity="0.18"/>
+  <circle cx="394" cy="106" r="7" fill="#4EC97E"/>
+
+  <!-- 核心上下文用量圆环（中心 294, 274，半径 98） -->
+  <circle cx="294" cy="274" r="98" stroke="#2D3342" stroke-width="24" fill="none"/>
+
+  <!-- 主用量进度弧（约 72% 覆盖） -->
+  <path d="M 294 176 A 98 98 0 1 1 200 302" stroke="url(#ringGrad)" stroke-width="24" stroke-linecap="round" fill="none"/>
+
+  <!-- 缓存/警戒末端高亮弧段 -->
+  <path d="M 218 336 A 98 98 0 0 1 198 292" stroke="url(#amberArc)" stroke-width="24" stroke-linecap="round" fill="none"/>
+
+  <!-- 圆环内部：每步 Token 增长轨迹柱（蓝 -> 青 -> 绿） -->
+  <g transform="translate(294, 274)">
+    <rect x="-44" y="8" width="18" height="32" rx="9" fill="#60A5FA"/>
+    <rect x="-9" y="-12" width="18" height="52" rx="9" fill="#38BDF8"/>
+    <rect x="26" y="-34" width="18" height="74" rx="9" fill="#34D399"/>
+  </g>
+</svg>

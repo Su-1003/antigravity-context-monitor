@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="assets/icon.svg" alt="Antigravity Context Monitor" width="96" height="96" />
+</p>
+
 # Antigravity Context Monitor
 
 [简体中文](#简体中文) | [English](#english)
@@ -52,6 +56,12 @@ context-monitor/
 ├── plugin.json                        # 插件清单
 ├── README.md                          # 中英双语说明文档
 ├── assets/
+│   ├── icon.svg                       # 插件矢量主图标
+│   ├── icon-512.png                   # 512x512 透明底 PNG 主图标
+│   ├── icon-3d-512.png                # 512x512 3D 磨砂玻璃版图标
+│   ├── icon.ico                       # Windows 多尺寸图标 (16–256px)
+│   ├── mark.svg                       # 极简徽标矢量图
+│   ├── social-preview.png             # GitHub Social Preview 横幅 (1280x640)
 │   └── preview.png                    # 右侧辅助栏效果预览图
 └── sidecars/
     └── context_pane/
