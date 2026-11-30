@@ -1,12 +1,17 @@
-<p align="center">
+<div align="center">
   <img src="assets/icon.svg" alt="Antigravity Context Monitor" width="96" height="96" />
-</p>
-
-# Antigravity Context Monitor
-
-[简体中文](#简体中文) | [English](#english)
-
-![Preview](assets/preview.png)
+  <h1>Antigravity Context Monitor</h1>
+  <p>
+    Native Auxiliary Pane Sidecar UI Plugin for Google Antigravity 2.0 / IDE<br />
+    <sub>实时上下文窗口用量圆环 · 缓存命中拆分 · 每步 Token 增长轨迹</sub>
+  </p>
+  <p>
+    <a href="#简体中文">简体中文</a> · <a href="#english">English</a>
+  </p>
+  <p>
+    <img src="assets/preview.png" alt="Antigravity Context Monitor Preview" width="840" />
+  </p>
+</div>
 
 ---
 
